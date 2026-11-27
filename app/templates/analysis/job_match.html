@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Job Matching{% endblock %}
+{% block content %}
+
+<div class="page-header mb-4">
+  <h4 class="fw-700 mb-1"><i class="bi bi-layout-text-sidebar-reverse text-info me-2"></i>Job Description Matching</h4>
+  <p class="text-muted mb-0">{{ resume.original_filename }}</p>
+</div>
+
+{% if not result %}
+<!-- JD Input Form -->
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card border-0">
+      <div class="card-body p-4">
+        <h6 class="fw-600 mb-3">Paste the Job Description</h6>
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-500">Job Title (optional)</label>
+              <input type="text" name="jd_title" class="form-control" placeholder="e.g. Data Analyst"/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-500">Company Name (optional)</label>
+              <input type="text" name="jd_company" class="form-control" placeholder="e.g. TechCorp"/>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-500">Job Description <span class="text-danger">*</span></label>
+            <textarea name="jd_text" class="form-control" rows="12" required
+                      placeholder="Paste the full job description here...&#10;&#10;Include responsibilities, required skills, qualifications, and any other requirements."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary px-4 fw-600">
+            <i class="bi bi-cpu me-2"></i>Analyse Match
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<!-- Results -->
+<div class="row g-4">
+
+  <!-- Compatibility Score -->
+  <div class="col-lg-4 text-center">
+    <div class="card border-0 p-4 h-100 d-flex flex-column align-items-center justify-content-center">
+      {% set score = result.compatibility_score %}
+      <div class="circular-score mb-3" style="position:relative;width:160px;height:160px;">
+        <canvas id="compatChart" width="160" height="160"></canvas>
+        <div class="score-center">
+          <span class="fw-800 fs-2 {% if score >= 80 %}text-success{% elif score >= 60 %}text-warning{% else %}text-danger{% endif %}">
+            {{ score | round(0) | int }}%
+          </span>
+        </div>
+      </div>
+      <h5 class="fw-700">
+        {% if score >= 80 %}Excellent Match{% elif score >= 60 %}Good Match{% elif score >= 40 %}Partial Match{% else %}Low Match{% endif %}
+      </h5>
+      {% if jd %}<p class="text-muted small mb-0">{{ jd.title }} @ {{ jd.company }}</p>{% endif %}
+      <div class="row g-2 mt-3 text-center w-100">
+        <div class="col-4">
+          <p class="fw-700 mb-0 text-info">{{ result.semantic_similarity }}%</p>
+          <p class="text-muted mb-0" style="font-size:11px;">Semantic</p>
+        </div>
+        <div class="col-4">
+          <p class="fw-700 mb-0 text-success">{{ result.experience_match }}%</p>
+          <p class="text-muted mb-0" style="font-size:11px;">Experience</p>
+        </div>
+        <div class="col-4">
+          <p class="fw-700 mb-0 text-warning">{{ result.education_match }}%</p>
+          <p class="text-muted mb-0" style="font-size:11px;">Education</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Skill Matching -->
+  <div class="col-lg-8">
+    <div class="card border-0 h-100">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600">Skill Match Analysis</h6>
+      </div>
+      <div class="card-body">
+        <!-- Chart -->
+        <div class="mb-4" style="height:200px;">
+          <canvas id="skillChart"></canvas>
+        </div>
+        <div class="row g-3 text-center">
+          <div class="col-4">
+            <div class="p-2 bg-success-soft rounded-3">
+              <p class="fw-700 mb-0 text-success fs-4">{{ result.matched_skills | length }}</p>
+              <p class="text-muted mb-0 small">Matched Skills</p>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-2 bg-warning-soft rounded-3">
+              <p class="fw-700 mb-0 text-warning fs-4">{{ result.partial_skills | length }}</p>
+              <p class="text-muted mb-0 small">Partial Skills</p>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-2 bg-danger-soft rounded-3">
+              <p class="fw-700 mb-0 text-danger fs-4">{{ result.missing_skills | length }}</p>
+              <p class="text-muted mb-0 small">Missing Skills</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Matched Skills -->
+  {% if result.matched_skills %}
+  <div class="col-md-4">
+    <div class="card border-0 h-100">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600 text-success"><i class="bi bi-check-circle-fill me-2"></i>Matched Skills</h6>
+      </div>
+      <div class="card-body">
+        <div class="d-flex flex-wrap gap-2">
+          {% for s in result.matched_skills %}
+          <span class="badge bg-success-soft text-success">{{ s }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Partial Skills -->
+  {% if result.partial_skills %}
+  <div class="col-md-4">
+    <div class="card border-0 h-100">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600 text-warning"><i class="bi bi-dash-circle-fill me-2"></i>Partial Match</h6>
+      </div>
+      <div class="card-body">
+        {% for p in result.partial_skills %}
+        <div class="mb-2 small">
+          <span class="badge bg-warning-soft text-warning">{{ p.missing }}</span>
+          <span class="text-muted ms-1">→ you have <strong>{{ p.have }}</strong></span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Missing Skills -->
+  {% if result.missing_skills %}
+  <div class="col-md-4">
+    <div class="card border-0 h-100">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600 text-danger"><i class="bi bi-x-circle-fill me-2"></i>Missing Skills</h6>
+      </div>
+      <div class="card-body">
+        <div class="d-flex flex-wrap gap-2">
+          {% for s in result.missing_skills %}
+          <span class="badge bg-danger-soft text-danger">{{ s }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Recommendations -->
+  {% if result.recommendations %}
+  <div class="col-12">
+    <div class="card border-0">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-lightbulb-fill text-warning me-2"></i>Recommendations</h6>
+      </div>
+      <div class="card-body">
+        {% for rec in result.recommendations %}
+        <div class="d-flex gap-2 p-2 bg-info-soft rounded mb-2 small">
+          <i class="bi bi-arrow-right-circle text-info flex-shrink-0 mt-1"></i>
+          {{ rec }}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- Try another JD -->
+<div class="mt-4">
+  <a href="{{ url_for('analysis.job_match', resume_id=resume.id) }}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Try Another Job Description
+  </a>
+</div>
+{% endif %}
+
+{% endblock %}
+{% block scripts %}
+{% if result %}
+<script>
+// Compatibility doughnut
+const score = {{ result.compatibility_score }};
+const col = score >= 80 ? '#198754' : score >= 60 ? '#fd7e14' : '#dc3545';
+new Chart(document.getElementById('compatChart').getContext('2d'), {
+  type: 'doughnut',
+  data: { datasets: [{ data: [score, 100-score], backgroundColor: [col,'#e9ecef'], borderWidth: 0 }] },
+  options: { cutout: '78%', plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+});
+// Skill bar chart
+new Chart(document.getElementById('skillChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: ['Matched', 'Partial', 'Missing'],
+    datasets: [{
+      data: [{{ result.matched_skills|length }}, {{ result.partial_skills|length }}, {{ result.missing_skills|length }}],
+      backgroundColor: ['#198754','#fd7e14','#dc3545'],
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

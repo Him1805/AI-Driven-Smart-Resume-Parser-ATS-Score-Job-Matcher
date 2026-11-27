@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="auth-wrapper d-flex align-items-center justify-content-center min-vh-100 py-5">
+  <div class="auth-card card border-0 shadow-lg p-4" style="max-width:480px;width:100%;">
+    <div class="text-center mb-4">
+      <div class="brand-icon mx-auto mb-3" style="width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,#1a56db,#7c3aed);display:flex;align-items:center;justify-content:center;">
+        <i class="bi bi-person-plus-fill text-white fs-4"></i>
+      </div>
+      <h4 class="fw-700 mb-1">Create Your Account</h4>
+      <p class="text-muted small">Start your AI-powered career journey today.</p>
+    </div>
+
+    <form method="POST" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+      <div class="mb-3">
+        <label class="form-label fw-500">Full Name <span class="text-danger">*</span></label>
+        <input type="text" name="full_name" class="form-control" placeholder="Rahul Sharma"
+               value="{{ full_name or '' }}" required/>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-500">Email Address <span class="text-danger">*</span></label>
+        <input type="email" name="email" class="form-control" placeholder="you@example.com"
+               value="{{ email or '' }}" required/>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-500">Target Job Role</label>
+        <input type="text" name="target_role" class="form-control"
+               placeholder="e.g. Data Analyst, Python Developer"
+               value="{{ target_role or '' }}"/>
+        <div class="form-text">Optional. Used to personalise your career roadmap.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-500">Password <span class="text-danger">*</span></label>
+        <div class="input-group">
+          <input type="password" name="password" class="form-control" id="password"
+                 placeholder="Min 8 chars, 1 uppercase, 1 digit" required/>
+          <button class="btn btn-outline-secondary" type="button" id="togglePw">
+            <i class="bi bi-eye"></i>
+          </button>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-500">Confirm Password <span class="text-danger">*</span></label>
+        <input type="password" name="confirm_password" class="form-control"
+               placeholder="Re-enter your password" required/>
+      </div>
+      <button type="submit" class="btn btn-primary w-100 fw-600 py-2">
+        <i class="bi bi-person-check me-2"></i>Create Account
+      </button>
+    </form>
+
+    <p class="text-center text-muted small mt-3 mb-0">
+      Already have an account?
+      <a href="{{ url_for('auth.login') }}" class="text-primary fw-500">Login here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.getElementById('togglePw').addEventListener('click', function() {
+    const inp = document.getElementById('password');
+    inp.type = inp.type === 'password' ? 'text' : 'password';
+    this.querySelector('i').classList.toggle('bi-eye');
+    this.querySelector('i').classList.toggle('bi-eye-slash');
+  });
+</script>
+{% endblock %}

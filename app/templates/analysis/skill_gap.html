@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% block title %}Skill Gap Analysis{% endblock %}
+{% block content %}
+
+<div class="page-header mb-4">
+  <h4 class="fw-700 mb-1"><i class="bi bi-bar-chart-steps text-warning me-2"></i>Skill Gap Analysis</h4>
+  <p class="text-muted mb-0">{{ resume.original_filename }}</p>
+</div>
+
+{% if not result %}
+<!-- Role selection form -->
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card border-0">
+      <div class="card-body p-4">
+        <h6 class="fw-600 mb-3">Select Your Target Job Role</h6>
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <div class="mb-3">
+            <label class="form-label small fw-500">Target Role <span class="text-danger">*</span></label>
+            <input type="text" name="target_role" class="form-control"
+                   list="rolesList"
+                   placeholder="e.g. Data Analyst, Machine Learning Engineer"
+                   value="{{ current_user.target_role or '' }}" required/>
+            <datalist id="rolesList">
+              {% for role in available_roles %}
+              <option value="{{ role.title() }}">
+              {% endfor %}
+            </datalist>
+            <div class="form-text">Type your role or select from the list.</div>
+          </div>
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-cpu me-2"></i>Analyse Skill Gap
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<!-- Results -->
+<div class="row g-4">
+
+  <!-- Readiness Score + Gap Doughnut -->
+  <div class="col-lg-4 text-center">
+    <div class="card border-0 p-4 h-100 d-flex flex-column align-items-center justify-content-center">
+      <div class="circular-score mb-3" style="position:relative;width:160px;height:160px;">
+        <canvas id="readinessChart" width="160" height="160"></canvas>
+        <div class="score-center">
+          <span class="fw-800 fs-2 {% if result.readiness_score >= 70 %}text-success{% elif result.readiness_score >= 40 %}text-warning{% else %}text-danger{% endif %}">
+            {{ result.readiness_score | round(0) | int }}%
+          </span>
+        </div>
+      </div>
+      <h5 class="fw-700">Role Readiness</h5>
+      <p class="text-muted small">Target: <strong>{{ result.target_role.title() }}</strong></p>
+      <div class="row g-2 text-center w-100 mt-2">
+        <div class="col-6">
+          <p class="fw-700 mb-0 text-success">{{ result.present_skills | length }}</p>
+          <p class="text-muted mb-0" style="font-size:11px;">Skills Present</p>
+        </div>
+        <div class="col-6">
+          <p class="fw-700 mb-0 text-danger">{{ result.all_missing | length }}</p>
+          <p class="text-muted mb-0" style="font-size:11px;">Skills Missing</p>
+        </div>
+      </div>
+      {% if result.salary_range %}
+      <div class="mt-3 w-100 p-2 bg-success-soft rounded small text-center">
+        <i class="bi bi-currency-rupee text-success"></i>
+        <strong>{{ result.salary_range }}</strong>
+        <span class="text-muted d-block" style="font-size:10px;">Typical salary range</span>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Skill Radar / Bar -->
+  <div class="col-lg-8">
+    <div class="card border-0 h-100">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600">Skill Coverage for {{ result.target_role.title() }}</h6>
+      </div>
+      <div class="card-body" style="height:280px;">
+        <canvas id="skillGapChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Present Skills -->
+  {% if result.present_skills %}
+  <div class="col-md-6">
+    <div class="card border-0 h-100">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600 text-success"><i class="bi bi-check-circle-fill me-2"></i>Present Skills ({{ result.present_skills|length }})</h6>
+      </div>
+      <div class="card-body">
+        <div class="d-flex flex-wrap gap-2">
+          {% for s in result.present_skills %}
+          <span class="badge bg-success-soft text-success">
+            {{ s.skill.title() }}
+            {% if s.category == 'essential' %}<i class="bi bi-star-fill ms-1" style="font-size:9px;"></i>{% endif %}
+          </span>
+          {% endfor %}
+        </div>
+        <p class="mt-2 text-muted small mb-0"><i class="bi bi-star-fill text-warning me-1"></i>= Essential skill</p>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Missing Essential Skills -->
+  <div class="col-md-6">
+    <div class="card border-0 h-100">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600 text-danger"><i class="bi bi-x-circle-fill me-2"></i>Missing Skills ({{ result.all_missing|length }})</h6>
+      </div>
+      <div class="card-body">
+        {% if result.missing_essential %}
+        <p class="small text-muted fw-600 mb-2">Essential (must have):</p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          {% for s in result.missing_essential %}
+          <span class="badge bg-danger text-white">{{ s.title() }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% if result.missing_recommended %}
+        <p class="small text-muted fw-600 mb-2">Recommended:</p>
+        <div class="d-flex flex-wrap gap-2">
+          {% for s in result.missing_recommended %}
+          <span class="badge bg-warning-soft text-warning">{{ s.title() }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% if not result.missing_essential and not result.missing_recommended %}
+        <p class="text-success small mb-0"><i class="bi bi-trophy-fill me-2"></i>No significant skill gaps detected!</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Partial Skills -->
+  {% if result.partial_skills %}
+  <div class="col-12">
+    <div class="card border-0">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600 text-warning"><i class="bi bi-dash-circle-fill me-2"></i>Partially Matched Skills</h6>
+      </div>
+      <div class="card-body">
+        <div class="row g-2">
+          {% for p in result.partial_skills %}
+          <div class="col-md-6">
+            <div class="d-flex align-items-center gap-2 p-2 bg-warning-soft rounded small">
+              <i class="bi bi-arrow-right text-warning"></i>
+              <div>
+                <strong>{{ p.required.title() }}</strong> required
+                <span class="text-muted">— you have <strong>{{ p.have.title() }}</strong> (needs improvement)</span>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Skill Proficiency -->
+  {% if result.skill_proficiency %}
+  <div class="col-12">
+    <div class="card border-0">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-speedometer2 text-info me-2"></i>Estimated Skill Proficiency</h6>
+        <p class="text-muted small mb-0">Based on work experience, projects, and certifications. Edit resume data for more accurate results.</p>
+      </div>
+      <div class="card-body">
+        <div class="row g-2">
+          {% for skill, level in result.skill_proficiency.items() %}
+          <div class="col-md-4 col-lg-3">
+            <div class="d-flex justify-content-between align-items-center p-2 bg-light rounded small">
+              <span class="text-truncate me-2">{{ skill.title() }}</span>
+              <span class="badge {% if level == 'Advanced' %}bg-success{% elif level == 'Intermediate' %}bg-warning{% else %}bg-secondary{% endif %}">
+                {{ level }}
+              </span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Certifications -->
+  {% if result.certifications %}
+  <div class="col-md-6">
+    <div class="card border-0">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-award text-warning me-2"></i>Recommended Certifications</h6>
+      </div>
+      <div class="card-body">
+        <ul class="list-unstyled mb-0">
+          {% for cert in result.certifications %}
+          <li class="mb-2 small"><i class="bi bi-patch-check text-warning me-2"></i>{{ cert }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Emerging Technologies -->
+  {% if result.emerging_technologies %}
+  <div class="col-md-6">
+    <div class="card border-0">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-rocket-takeoff text-primary me-2"></i>Emerging Technologies to Watch</h6>
+      </div>
+      <div class="card-body">
+        <div class="d-flex flex-wrap gap-2">
+          {% for tech in result.emerging_technologies %}
+          <span class="badge bg-primary-soft text-primary">{{ tech.title() }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- Navigation -->
+<div class="mt-4 p-3 bg-light rounded-3 d-flex flex-wrap gap-3">
+  <a href="{{ url_for('jobs.roadmap', resume_id=resume.id) }}" class="btn btn-primary btn-sm">
+    <i class="bi bi-map me-1"></i>View Career Roadmap
+  </a>
+  <a href="{{ url_for('jobs.recommend', resume_id=resume.id) }}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-briefcase me-1"></i>Job Recommendations
+  </a>
+  <a href="{{ url_for('analysis.skill_gap', resume_id=resume.id) }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Analyse Another Role
+  </a>
+</div>
+{% endif %}
+
+{% endblock %}
+{% block scripts %}
+{% if result %}
+<script>
+const readiness = {{ result.readiness_score }};
+const rCol = readiness >= 70 ? '#198754' : readiness >= 40 ? '#fd7e14' : '#dc3545';
+new Chart(document.getElementById('readinessChart').getContext('2d'), {
+  type: 'doughnut',
+  data: { datasets: [{ data: [readiness, 100-readiness], backgroundColor: [rCol,'#e9ecef'], borderWidth: 0 }] },
+  options: { cutout: '78%', plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+});
+
+// Skill gap horizontal bar
+const presentCount = {{ result.present_skills|length }};
+const missingEssential = {{ result.missing_essential|length }};
+const missingRec = {{ result.missing_recommended|length }};
+const partialCount = {{ result.partial_skills|length }};
+
+new Chart(document.getElementById('skillGapChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: ['Present', 'Partial Match', 'Missing Essential', 'Missing Recommended'],
+    datasets: [{
+      data: [presentCount, partialCount, missingEssential, missingRec],
+      backgroundColor: ['#198754','#fd7e14','#dc3545','#ffc107'],
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

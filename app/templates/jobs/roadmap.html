@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block title %}Career Roadmap{% endblock %}
+{% block content %}
+
+<div class="page-header mb-4">
+  <h4 class="fw-700 mb-1"><i class="bi bi-map-fill text-primary me-2"></i>Career Roadmap</h4>
+  <p class="text-muted mb-0">{{ resume.original_filename }}</p>
+</div>
+
+{% if not roadmap_data %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card border-0">
+      <div class="card-body p-4">
+        <h6 class="fw-600 mb-3">Choose Your Target Role</h6>
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <div class="mb-3">
+            <label class="form-label small fw-500">Target Role <span class="text-danger">*</span></label>
+            <input type="text" name="target_role" class="form-control"
+                   list="rolesList"
+                   placeholder="e.g. Data Analyst, Machine Learning Engineer"
+                   value="{{ default_role }}" required/>
+            <datalist id="rolesList">
+              {% for role in available_roles %}
+              <option value="{{ role.title() }}">
+              {% endfor %}
+            </datalist>
+          </div>
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-map me-2"></i>Generate Roadmap
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<div class="row g-4">
+
+  <!-- Readiness summary -->
+  <div class="col-lg-4">
+    <div class="card border-0 p-4 text-center h-100 d-flex flex-column align-items-center justify-content-center">
+      <div class="circular-score mb-3" style="position:relative;width:140px;height:140px;">
+        <canvas id="readChart" width="140" height="140"></canvas>
+        <div class="score-center">
+          <span class="fw-800 fs-3 {% if roadmap_data.readiness_score >= 70 %}text-success{% elif roadmap_data.readiness_score >= 40 %}text-warning{% else %}text-danger{% endif %}">
+            {{ roadmap_data.readiness_score | round(0) | int }}%
+          </span>
+        </div>
+      </div>
+      <h5 class="fw-700">{{ target_role.title() }}</h5>
+      <p class="text-muted small">Current Role Readiness</p>
+      {% if roadmap_data.gap_percentage > 0 %}
+      <div class="alert alert-warning small p-2 w-100 text-center mb-0">
+        {{ roadmap_data.gap_percentage | round(0) | int }}% skill gap remaining
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Essential + Recommended Skills -->
+  <div class="col-lg-8">
+    <div class="card border-0 h-100">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600">Skills Overview for {{ target_role.title() }}</h6>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          {% if roadmap_data.essential_skills %}
+          <div class="col-md-6">
+            <p class="small fw-600 text-muted mb-2">Essential Skills</p>
+            <div class="d-flex flex-wrap gap-2">
+              {% for s in roadmap_data.essential_skills %}
+              <span class="badge bg-primary skill-badge">{{ s.title() }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+          {% if roadmap_data.recommended_skills %}
+          <div class="col-md-6">
+            <p class="small fw-600 text-muted mb-2">Recommended Skills</p>
+            <div class="d-flex flex-wrap gap-2">
+              {% for s in roadmap_data.recommended_skills %}
+              <span class="badge bg-success-soft text-success skill-badge">{{ s.title() }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+          {% if roadmap_data.emerging_technologies %}
+          <div class="col-md-6">
+            <p class="small fw-600 text-muted mb-2">Emerging Technologies</p>
+            <div class="d-flex flex-wrap gap-2">
+              {% for s in roadmap_data.emerging_technologies %}
+              <span class="badge bg-info-soft text-info skill-badge">{{ s.title() }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+          {% if roadmap_data.tools %}
+          <div class="col-md-6">
+            <p class="small fw-600 text-muted mb-2">Tools</p>
+            <div class="d-flex flex-wrap gap-2">
+              {% for t in roadmap_data.tools %}
+              <span class="badge bg-warning-soft text-warning skill-badge">{{ t.title() }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weekly Roadmap -->
+  {% if roadmap_data.weekly_plan %}
+  <div class="col-12">
+    <div class="card border-0">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-calendar-week text-primary me-2"></i>Week-by-Week Learning Plan</h6>
+      </div>
+      <div class="card-body">
+        <div class="roadmap-timeline">
+          {% for item in roadmap_data.weekly_plan %}
+          <div class="roadmap-step {% if item.get('already_known') %}opacity-50{% endif %} {% if item.get('priority') == 'high' %}roadmap-high{% endif %}">
+            <div class="roadmap-dot"></div>
+            <div class="roadmap-content card border-0 p-3">
+              <div class="d-flex justify-content-between align-items-start flex-wrap gap-1">
+                <div>
+                  <span class="badge bg-primary mb-1">Week {{ item.weeks }}</span>
+                  {% if item.get('priority') == 'high' %}
+                  <span class="badge bg-danger ms-1 mb-1">High Priority</span>
+                  {% endif %}
+                  {% if item.get('already_known') %}
+                  <span class="badge bg-success ms-1 mb-1"><i class="bi bi-check me-1"></i>Already Known</span>
+                  {% endif %}
+                  <h6 class="fw-600 mt-1 mb-0">{{ item.topic }}</h6>
+                </div>
+              </div>
+              {% if item.get('resources') %}
+              <div class="mt-2">
+                <p class="text-muted small mb-1 fw-600">Resources:</p>
+                <ul class="list-unstyled mb-0">
+                  {% for res in item.resources %}
+                  <li class="small text-muted"><i class="bi bi-link-45deg me-1"></i>{{ res }}</li>
+                  {% endfor %}
+                </ul>
+              </div>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Certifications -->
+  {% if roadmap_data.certifications %}
+  <div class="col-md-6">
+    <div class="card border-0">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-award text-warning me-2"></i>Recommended Certifications</h6>
+      </div>
+      <div class="card-body">
+        <ul class="list-unstyled mb-0">
+          {% for cert in roadmap_data.certifications %}
+          <li class="mb-2 small"><i class="bi bi-patch-check text-warning me-2"></i>{{ cert }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Projects to Build -->
+  {% if roadmap_data.projects_to_build %}
+  <div class="col-md-6">
+    <div class="card border-0">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-code-slash text-danger me-2"></i>Projects to Build</h6>
+      </div>
+      <div class="card-body">
+        <ul class="list-unstyled mb-0">
+          {% for proj in roadmap_data.projects_to_build %}
+          <li class="mb-2 small"><i class="bi bi-tools text-danger me-2"></i>{{ proj }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+
+<!-- Try another role -->
+<div class="mt-4 d-flex flex-wrap gap-3">
+  <a href="{{ url_for('jobs.roadmap', resume_id=resume.id) }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Try Another Role
+  </a>
+  <a href="{{ url_for('jobs.recommend', resume_id=resume.id) }}" class="btn btn-primary btn-sm">
+    <i class="bi bi-briefcase me-1"></i>View Job Recommendations
+  </a>
+</div>
+{% endif %}
+
+{% endblock %}
+{% block scripts %}
+{% if roadmap_data %}
+<script>
+const r = {{ roadmap_data.readiness_score }};
+const c = r >= 70 ? '#198754' : r >= 40 ? '#fd7e14' : '#dc3545';
+new Chart(document.getElementById('readChart').getContext('2d'), {
+  type: 'doughnut',
+  data: { datasets: [{ data: [r, 100-r], backgroundColor: [c,'#e9ecef'], borderWidth: 0 }] },
+  options: { cutout: '78%', plugins: { legend: { display: false }, tooltip: { enabled: false } } }
+});
+</script>
+{% endif %}
+{% endblock %}

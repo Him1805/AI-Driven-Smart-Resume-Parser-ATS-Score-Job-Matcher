@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Edit Resume Data{% endblock %}
+{% block content %}
+
+<div class="page-header mb-4">
+  <h4 class="fw-700 mb-1"><i class="bi bi-pencil-square text-warning me-2"></i>Edit Extracted Resume Data</h4>
+  <p class="text-muted">Correct any inaccurately extracted information before analysis.</p>
+</div>
+
+<div class="card border-0">
+  <div class="card-body">
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label fw-500">Full Name</label>
+          <input type="text" name="full_name" class="form-control" value="{{ ext.full_name or '' }}"/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-500">Email</label>
+          <input type="email" name="email" class="form-control" value="{{ ext.email or '' }}"/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-500">Phone</label>
+          <input type="text" name="phone" class="form-control" value="{{ ext.phone or '' }}"/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-500">LinkedIn URL</label>
+          <input type="text" name="linkedin" class="form-control" value="{{ ext.linkedin or '' }}"/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-500">GitHub URL</label>
+          <input type="text" name="github" class="form-control" value="{{ ext.github or '' }}"/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-500">Address</label>
+          <input type="text" name="address" class="form-control" value="{{ ext.address or '' }}"/>
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-500">Professional Summary</label>
+          <textarea name="professional_summary" class="form-control" rows="3">{{ ext.professional_summary or '' }}</textarea>
+        </div>
+
+        <div class="col-12"><hr class="text-muted"/><h6 class="fw-600">Skills (comma-separated)</h6></div>
+
+        <div class="col-md-6">
+          <label class="form-label fw-500">Programming Languages</label>
+          <input type="text" name="programming_languages" class="form-control"
+                 value="{{ (ext.programming_languages or []) | join(', ') }}"
+                 placeholder="Python, Java, SQL"/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-500">Technical Skills</label>
+          <input type="text" name="technical_skills" class="form-control"
+                 value="{{ (ext.technical_skills or []) | join(', ') }}"
+                 placeholder="Machine Learning, Django, React"/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-500">Tools &amp; Technologies</label>
+          <input type="text" name="tools_technologies" class="form-control"
+                 value="{{ (ext.tools_technologies or []) | join(', ') }}"
+                 placeholder="Git, Docker, Power BI"/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-500">Soft Skills</label>
+          <input type="text" name="soft_skills" class="form-control"
+                 value="{{ (ext.soft_skills or []) | join(', ') }}"
+                 placeholder="Communication, Teamwork, Leadership"/>
+        </div>
+
+        <div class="col-12 mt-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-check-circle me-2"></i>Save Changes
+          </button>
+          <a href="{{ url_for('resume.view_parsed', resume_id=resume.id) }}" class="btn btn-outline-secondary px-4">
+            Cancel
+          </a>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Improvement Suggestions{% endblock %}
+{% block content %}
+
+<div class="page-header mb-4">
+  <h4 class="fw-700 mb-1"><i class="bi bi-stars text-warning me-2"></i>Resume Improvement Suggestions</h4>
+  <p class="text-muted mb-0">{{ resume.original_filename }}</p>
+</div>
+
+<!-- Download Options -->
+<div class="card border-0 mb-4">
+  <div class="card-body d-flex flex-wrap gap-3 align-items-center">
+    <div>
+      <h6 class="fw-600 mb-1">Download Improved Resume</h6>
+      <p class="text-muted small mb-0">Generated from your extracted and edited resume data.</p>
+    </div>
+    <div class="ms-auto d-flex gap-2">
+      <a href="{{ url_for('resume.download_resume', resume_id=resume.id, format='pdf') }}"
+         class="btn btn-success btn-sm">
+        <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF
+      </a>
+      <a href="{{ url_for('resume.download_resume', resume_id=resume.id, format='docx') }}"
+         class="btn btn-info btn-sm text-white">
+        <i class="bi bi-file-earmark-word me-1"></i>Download DOCX
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Important Notice -->
+<div class="alert alert-warning d-flex gap-2 align-items-start mb-4">
+  <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1"></i>
+  <div class="small">
+    <strong>Important:</strong> These suggestions are based on automated analysis of your resume. The AI never fabricates qualifications, work experience, certifications, or achievements. All content in the generated resume comes directly from your uploaded document.
+  </div>
+</div>
+
+<!-- Suggestions by Priority -->
+{% set high_prio = suggestions | selectattr('priority', 'equalto', 'high') | list %}
+{% set med_prio = suggestions | selectattr('priority', 'equalto', 'medium') | list %}
+{% set low_prio = suggestions | selectattr('priority', 'equalto', 'low') | list %}
+
+{% macro render_suggestions(items, label, color, icon) %}
+{% if items %}
+<div class="card border-0 mb-4">
+  <div class="card-header bg-white border-0 pb-0">
+    <h6 class="fw-600"><i class="bi {{ icon }} text-{{ color }} me-2"></i>{{ label }} Priority</h6>
+  </div>
+  <div class="card-body">
+    <div class="row g-3">
+      {% for s in items %}
+      <div class="col-md-6">
+        <div class="suggestion-card p-3 bg-{{ color }}-soft rounded-3 h-100">
+          <div class="d-flex gap-2 align-items-start">
+            <div class="suggestion-cat-badge bg-{{ color }} text-white rounded small px-2 py-1 flex-shrink-0">
+              {{ s.category }}
+            </div>
+          </div>
+          <p class="mt-2 small mb-0 text-dark">{{ s.text }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endmacro %}
+
+{{ render_suggestions(high_prio, 'High', 'danger', 'bi-exclamation-circle-fill') }}
+{{ render_suggestions(med_prio, 'Medium', 'warning', 'bi-dash-circle-fill') }}
+{{ render_suggestions(low_prio, 'Low', 'info', 'bi-info-circle-fill') }}
+
+{% if not suggestions %}
+<div class="text-center py-5">
+  <i class="bi bi-trophy-fill text-success display-4 mb-3"></i>
+  <h5 class="fw-600">Your resume looks great!</h5>
+  <p class="text-muted">No critical improvement areas detected. Keep it up!</p>
+</div>
+{% endif %}
+
+<div class="mt-4 p-3 bg-light rounded-3 d-flex flex-wrap gap-3">
+  <a href="{{ url_for('resume.edit_parsed', resume_id=resume.id) }}" class="btn btn-primary btn-sm">
+    <i class="bi bi-pencil me-1"></i>Edit Resume Data
+  </a>
+  <a href="{{ url_for('analysis.ats_score', resume_id=resume.id) }}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-graph-up me-1"></i>Recalculate ATS Score
+  </a>
+</div>
+
+{% endblock %}

@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}Parsed Resume{% endblock %}
+{% block content %}
+
+<div class="page-header mb-4 d-flex justify-content-between align-items-start flex-wrap gap-2">
+  <div>
+    <h4 class="fw-700 mb-1"><i class="bi bi-file-earmark-person text-primary me-2"></i>Resume Analysis</h4>
+    <p class="text-muted mb-0">{{ resume.original_filename }} &bull; {{ resume.uploaded_at.strftime('%d %b %Y') }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('resume.edit_parsed', resume_id=resume.id) }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-pencil me-1"></i>Edit
+    </a>
+    <a href="{{ url_for('analysis.ats_score', resume_id=resume.id) }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-graph-up-arrow me-1"></i>Get ATS Score
+    </a>
+    <a href="{{ url_for('resume.download_resume', resume_id=resume.id, format='pdf') }}" class="btn btn-outline-success btn-sm">
+      <i class="bi bi-download me-1"></i>PDF
+    </a>
+    <a href="{{ url_for('resume.download_resume', resume_id=resume.id, format='docx') }}" class="btn btn-outline-info btn-sm">
+      <i class="bi bi-download me-1"></i>DOCX
+    </a>
+  </div>
+</div>
+
+{% if not ext %}
+<div class="alert alert-warning">No data could be extracted from this resume.</div>
+{% else %}
+
+<!-- Confidence Badge -->
+<div class="mb-3">
+  <span class="badge {% if ext.parse_confidence >= 0.7 %}bg-success{% elif ext.parse_confidence >= 0.4 %}bg-warning{% else %}bg-danger{% endif %} px-3 py-2">
+    Parse Confidence: {{ (ext.parse_confidence * 100) | round(0) | int }}%
+  </span>
+  <span class="text-muted small ms-2">
+    {% if ext.parse_confidence >= 0.7 %}Good extraction — most fields detected.
+    {% elif ext.parse_confidence >= 0.4 %}Partial extraction — review and edit missing fields.
+    {% else %}Low confidence — please edit the extracted data for accuracy.{% endif %}
+  </span>
+</div>
+
+<div class="row g-4">
+
+  <!-- Personal Info -->
+  <div class="col-lg-4">
+    <div class="card border-0 h-100">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-person-fill text-primary me-2"></i>Personal Information</h6>
+      </div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-5 text-muted small">Name</dt>
+          <dd class="col-7 small fw-500">{{ ext.full_name or '—' }}</dd>
+          <dt class="col-5 text-muted small">Email</dt>
+          <dd class="col-7 small">{{ ext.email or '—' }}</dd>
+          <dt class="col-5 text-muted small">Phone</dt>
+          <dd class="col-7 small">{{ ext.phone or '—' }}</dd>
+          <dt class="col-5 text-muted small">Address</dt>
+          <dd class="col-7 small">{{ ext.address or '—' }}</dd>
+          <dt class="col-5 text-muted small">LinkedIn</dt>
+          <dd class="col-7 small">{{ ext.linkedin or '—' }}</dd>
+          <dt class="col-5 text-muted small">GitHub</dt>
+          <dd class="col-7 small">{{ ext.github or '—' }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary + Education -->
+  <div class="col-lg-8">
+    {% if ext.professional_summary %}
+    <div class="card border-0 mb-4">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-chat-quote text-info me-2"></i>Professional Summary</h6>
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-0">{{ ext.professional_summary }}</p>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if ext.education %}
+    <div class="card border-0">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-mortarboard-fill text-warning me-2"></i>Education</h6>
+      </div>
+      <div class="card-body">
+        {% for edu in ext.education %}
+        <div class="d-flex gap-3 mb-3">
+          <div class="edu-icon"><i class="bi bi-building text-warning fs-5"></i></div>
+          <div>
+            <p class="fw-600 mb-0 small">{{ edu.degree }}</p>
+            <p class="text-muted mb-0 small">{{ edu.institution }}</p>
+            <p class="text-muted mb-0" style="font-size:11px;">
+              {{ edu.year or '' }}
+              {% if edu.gpa %} &bull; GPA/Score: {{ edu.gpa }}{% endif %}
+            </p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Skills -->
+  <div class="col-12">
+    <div class="card border-0">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-tools text-success me-2"></i>Skills</h6>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          {% if ext.programming_languages %}
+          <div class="col-md-6">
+            <p class="small text-muted fw-600 mb-2">Programming Languages</p>
+            <div class="d-flex flex-wrap gap-2">
+              {% for lang in ext.programming_languages %}
+              <span class="badge bg-primary skill-badge">{{ lang }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+          {% if ext.technical_skills %}
+          <div class="col-md-6">
+            <p class="small text-muted fw-600 mb-2">Technical Skills</p>
+            <div class="d-flex flex-wrap gap-2">
+              {% for skill in ext.technical_skills %}
+              <span class="badge bg-success-soft text-success skill-badge">{{ skill }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+          {% if ext.tools_technologies %}
+          <div class="col-md-6">
+            <p class="small text-muted fw-600 mb-2">Tools &amp; Technologies</p>
+            <div class="d-flex flex-wrap gap-2">
+              {% for tool in ext.tools_technologies %}
+              <span class="badge bg-info-soft text-info skill-badge">{{ tool }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+          {% if ext.soft_skills %}
+          <div class="col-md-6">
+            <p class="small text-muted fw-600 mb-2">Soft Skills</p>
+            <div class="d-flex flex-wrap gap-2">
+              {% for sk in ext.soft_skills %}
+              <span class="badge bg-warning-soft text-warning skill-badge">{{ sk }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Work Experience -->
+  {% if ext.work_experience %}
+  <div class="col-12">
+    <div class="card border-0">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-briefcase-fill text-secondary me-2"></i>Work Experience ({{ ext.total_experience_years }} yrs total)</h6>
+      </div>
+      <div class="card-body">
+        {% for exp in ext.work_experience %}
+        <div class="experience-item mb-3 pb-3 border-bottom">
+          <div class="d-flex justify-content-between flex-wrap gap-1">
+            <div>
+              <p class="fw-600 mb-0 small">{{ exp.title or 'Role' }}</p>
+              <p class="text-primary mb-0 small">{{ exp.company or '' }}</p>
+            </div>
+            <div class="text-end">
+              <span class="badge bg-secondary-soft text-secondary small">
+                {{ exp.start_date or '' }} – {{ exp.end_date or 'Present' }}
+              </span>
+              {% if exp.location %}<p class="text-muted mb-0" style="font-size:11px;">{{ exp.location }}</p>{% endif %}
+            </div>
+          </div>
+          {% if exp.description %}
+          <p class="text-muted small mt-2 mb-0">{{ exp.description[:300] }}{% if exp.description|length > 300 %}…{% endif %}</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Projects -->
+  {% if ext.projects %}
+  <div class="col-lg-6">
+    <div class="card border-0 h-100">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-code-slash text-danger me-2"></i>Projects</h6>
+      </div>
+      <div class="card-body">
+        {% for proj in ext.projects %}
+        <div class="mb-3">
+          <p class="fw-600 mb-1 small">{{ proj.name }}</p>
+          {% if proj.technologies %}
+          <div class="d-flex flex-wrap gap-1 mb-1">
+            {% for t in (proj.technologies or [])[:5] %}
+            <span class="badge bg-danger-soft text-danger" style="font-size:10px;">{{ t }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% if proj.description %}
+          <p class="text-muted mb-0" style="font-size:12px;">{{ proj.description[:150] }}{% if proj.description|length > 150 %}…{% endif %}</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Certifications & Achievements -->
+  <div class="col-lg-6">
+    {% if ext.certifications %}
+    <div class="card border-0 mb-4">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-patch-check-fill text-warning me-2"></i>Certifications</h6>
+      </div>
+      <div class="card-body">
+        <ul class="list-unstyled mb-0">
+          {% for cert in ext.certifications %}
+          <li class="mb-2 small">
+            <i class="bi bi-award text-warning me-2"></i>
+            {{ cert.name if cert is mapping else cert }}
+            {% if cert is mapping and cert.year %}
+            <span class="text-muted">({{ cert.year }})</span>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    {% endif %}
+    {% if ext.achievements %}
+    <div class="card border-0">
+      <div class="card-header bg-white border-0 pb-0">
+        <h6 class="fw-600"><i class="bi bi-trophy-fill text-success me-2"></i>Achievements</h6>
+      </div>
+      <div class="card-body">
+        <ul class="list-unstyled mb-0">
+          {% for ach in ext.achievements %}
+          <li class="mb-2 small"><i class="bi bi-star-fill text-success me-2"></i>{{ ach }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</div><!-- /row -->
+{% endif %}
+
+<!-- Action Bar -->
+<div class="mt-4 p-3 bg-primary-soft rounded-3 d-flex flex-wrap gap-3 align-items-center">
+  <span class="text-primary fw-600 small">Next Steps:</span>
+  <a href="{{ url_for('analysis.ats_score', resume_id=resume.id) }}" class="btn btn-primary btn-sm">
+    <i class="bi bi-graph-up-arrow me-1"></i>Calculate ATS Score
+  </a>
+  <a href="{{ url_for('analysis.job_match', resume_id=resume.id) }}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-layout-text-sidebar me-1"></i>Match to Job Description
+  </a>
+  <a href="{{ url_for('analysis.skill_gap', resume_id=resume.id) }}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-bar-chart-steps me-1"></i>Skill Gap Analysis
+  </a>
+</div>
+
+{% endblock %}
