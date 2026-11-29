@@ -6,6 +6,13 @@ from flask_bcrypt import Bcrypt
 from flask_wtf.csrf import CSRFProtect
 from config import config
 
+# Load .env file if present
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 db = SQLAlchemy()
 login_manager = LoginManager()
 bcrypt = Bcrypt()

@@ -31,6 +31,9 @@ class Config:
     # Sentence Transformer model (local, no API key required)
     SENTENCE_TRANSFORMER_MODEL = "all-MiniLM-L6-v2"
 
+    # JSearch API key (via RapidAPI) — for live job recommendations
+    JSEARCH_API_KEY = os.environ.get("JSEARCH_API_KEY", "")
+
     # Optional: OpenAI API key for enhanced features (leave blank to use local NLP)
     OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 
