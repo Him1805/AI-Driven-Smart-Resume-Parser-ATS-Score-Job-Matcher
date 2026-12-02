@@ -146,16 +146,21 @@ RELATED = {
 
 
 def _find_partial(required: str, candidate_skills: set) -> str:
-    # Check if the required skill is a subset/superset of a candidate skill
-    for skill in candidate_skills:
-        if required in skill or skill in required:
-            return skill
-
-    # Check related skills map
+    # First check the explicit curated related-skills map — this is always safe
     if required in RELATED:
         for variant in RELATED[required]:
             if variant in candidate_skills:
                 return variant
+
+    # Word-boundary substring check only for tokens long enough (≥5 chars)
+    # Prevents "c" matching "css"/"mvc"/"gcp", "sql" matching "postgresql" etc.
+    if len(required) >= 5:
+        for skill in candidate_skills:
+            if len(skill) >= 5:
+                if re.search(r"\b" + re.escape(required) + r"\b", skill):
+                    return skill
+                if re.search(r"\b" + re.escape(skill) + r"\b", required):
+                    return skill
 
     return ""
 

@@ -156,18 +156,28 @@ def _build_resume_text(parsed: dict) -> str:
 
 def _find_partial_matches(resume_skills: set, missing_skills: list) -> list:
     """
-    Find cases where resume skill partially covers a JD requirement.
-    E.g., 'SQL' in resume might partially cover 'Advanced SQL' in JD.
+    Find cases where a resume skill partially covers a JD requirement.
+    Uses the curated RELATED_SKILLS map plus a length-guarded word-boundary
+    check — avoids false positives like 'c' matching 'css' or 'sql' matching
+    'postgresql'.
     """
     partials = []
     for missing in missing_skills:
         for resume_skill in resume_skills:
-            # Check if either contains the other
-            if (
-                resume_skill in missing
-                or missing in resume_skill
-                or _are_related(resume_skill, missing)
-            ):
+            matched = False
+
+            # 1. Check curated related-skills map first (always safe)
+            if _are_related(resume_skill, missing):
+                matched = True
+
+            # 2. Word-boundary substring check — only for tokens ≥ 5 chars
+            elif len(resume_skill) >= 5 and len(missing) >= 5:
+                if re.search(r"\b" + re.escape(resume_skill) + r"\b", missing):
+                    matched = True
+                elif re.search(r"\b" + re.escape(missing) + r"\b", resume_skill):
+                    matched = True
+
+            if matched:
                 partials.append({
                     "missing": missing,
                     "have": resume_skill,
