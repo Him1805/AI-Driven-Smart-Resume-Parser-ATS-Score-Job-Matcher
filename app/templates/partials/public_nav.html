@@ -1,24 +1,18 @@
-<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm sticky-top">
-  <div class="container">
-    <a class="navbar-brand d-flex align-items-center" href="{{ url_for('main.index') }}">
-      <div class="brand-icon me-2" style="background:linear-gradient(135deg,#1a56db,#7c3aed);border-radius:8px;padding:6px;">
-        <i class="bi bi-cpu-fill text-white"></i>
-      </div>
-      <span class="fw-700 text-dark">SmartResume <span class="text-primary">AI</span></span>
+<nav class="pub-nav">
+  <div class="container d-flex align-items-center">
+    <a class="pub-brand" href="{{ url_for('main.index') }}">
+      <div class="pub-brand-dot"></div>
+      SmartResume
     </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicNav">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="publicNav">
-      <ul class="navbar-nav ms-auto align-items-center gap-2">
-        <li class="nav-item"><a class="nav-link" href="{{ url_for('main.index') }}">Home</a></li>
-        <li class="nav-item">
-          <a class="btn btn-outline-primary btn-sm" href="{{ url_for('auth.login') }}">Login</a>
-        </li>
-        <li class="nav-item">
-          <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Get Started Free</a>
-        </li>
-      </ul>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <a href="{{ url_for('auth.login') }}"
+         class="btn btn-sm btn-outline-secondary" style="border-color:#e7e5e4;color:#1c1917;">
+        Login
+      </a>
+      <a href="{{ url_for('auth.register') }}"
+         class="btn btn-sm btn-primary">
+        Get Started
+      </a>
     </div>
   </div>
 </nav>

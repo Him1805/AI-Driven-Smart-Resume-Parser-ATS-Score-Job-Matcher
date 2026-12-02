@@ -1,99 +1,105 @@
 {% extends "base.html" %}
-{% block title %}Home{% endblock %}
+{% block title %}SmartResume — Resume Parser &amp; ATS Scorer{% endblock %}
 {% block public_content %}
 
-<!-- Hero -->
-<section class="hero-section py-5">
-  <div class="container py-4">
+<!-- Hero ───────────────────────────────────────────────────────────── -->
+<section class="hero-section">
+  <div class="container">
     <div class="row align-items-center g-5">
+
+      <!-- Left -->
       <div class="col-lg-6">
-        <span class="badge bg-primary-soft text-primary mb-3 px-3 py-2 rounded-pill">
-          <i class="bi bi-stars me-1"></i> AI-Powered Career Platform
-        </span>
-        <h1 class="display-5 fw-800 text-dark mb-3 lh-sm">
-          Analyse Your Resume.<br/>
-          <span class="text-gradient">Score. Match. Succeed.</span>
+        <div class="hero-eyebrow">
+          <i class="bi bi-stars"></i> AI-Powered Career Tool
+        </div>
+        <h1 class="hero-title">
+          Know exactly where<br/>
+          your resume <span class="accent">stands.</span>
         </h1>
-        <p class="lead text-muted mb-4">
-          Upload your resume and get an instant ATS compatibility score, skill gap analysis,
-          personalised job recommendations, and a step-by-step career roadmap — all powered by AI.
+        <p class="text-muted mb-4" style="font-size:15px;max-width:460px;">
+          Upload your resume, get an ATS compatibility score, see your skill gaps,
+          and find jobs matched to your profile — in under a minute.
         </p>
-        <div class="d-flex flex-wrap gap-3">
-          <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg px-4">
-            <i class="bi bi-rocket-takeoff me-2"></i>Get Started Free
+        <div class="d-flex flex-wrap gap-3 mb-5">
+          <a href="{{ url_for('auth.register') }}" class="btn btn-primary px-4 py-2">
+            Try it free &rarr;
           </a>
-          <a href="{{ url_for('auth.login') }}" class="btn btn-outline-secondary btn-lg px-4">
-            Login
+          <a href="{{ url_for('auth.login') }}"
+             class="btn" style="border:1px solid #e7e5e4;color:#1c1917;padding:8px 20px;">
+            Log in
           </a>
         </div>
-        <div class="mt-4 d-flex flex-wrap gap-4">
-          <div class="stat-item">
-            <span class="stat-number text-primary fw-700">7+</span>
-            <span class="stat-label text-muted d-block small">Analysis Categories</span>
+        <div class="d-flex flex-wrap gap-4">
+          {% for num, label in [('7+', 'Analysis categories'), ('12+', 'Job roles covered'), ('PDF / DOCX', 'Formats supported')] %}
+          <div>
+            <div style="font-size:18px;font-weight:700;color:#1c1917;">{{ num }}</div>
+            <div style="font-size:11px;color:#78716c;">{{ label }}</div>
           </div>
-          <div class="stat-item">
-            <span class="stat-number text-primary fw-700">12+</span>
-            <span class="stat-label text-muted d-block small">Job Roles Covered</span>
-          </div>
-          <div class="stat-item">
-            <span class="stat-number text-primary fw-700">5</span>
-            <span class="stat-label text-muted d-block small">File Formats Supported</span>
-          </div>
+          {% endfor %}
         </div>
       </div>
+
+      <!-- Right — mock score card -->
       <div class="col-lg-6">
-        <div class="hero-card-wrapper">
-          <!-- Mock ATS Score Card -->
-          <div class="card border-0 shadow-lg p-4 rounded-3">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-              <h6 class="fw-600 mb-0">ATS Score Analysis</h6>
-              <span class="badge bg-success">Score: 78/100</span>
-            </div>
-            <div class="row g-3">
-              {% set cats = [('Skills', 85, 'primary'), ('Education', 90, 'success'), ('Experience', 70, 'warning'), ('Keywords', 75, 'info'), ('Formatting', 80, 'secondary')] %}
-              {% for name, val, color in cats %}
-              <div class="col-12">
-                <div class="d-flex justify-content-between mb-1">
-                  <small class="text-muted">{{ name }}</small>
-                  <small class="fw-600 text-{{ color }}">{{ val }}%</small>
-                </div>
-                <div class="progress" style="height:6px;">
-                  <div class="progress-bar bg-{{ color }}" style="width:{{ val }}%;"></div>
-                </div>
+        <div class="mock-card card">
+          <div class="mock-card-header">
+            <div class="mock-dot" style="background:#ef4444;"></div>
+            <div class="mock-dot" style="background:#f59e0b;"></div>
+            <div class="mock-dot" style="background:#22c55e;"></div>
+            <span style="font-size:12px;color:#a8a29e;margin-left:8px;">ATS Score Analysis</span>
+            <span class="ms-auto" style="font-size:11px;color:#57534e;">78 / 100</span>
+          </div>
+          <div class="card-body p-4">
+            {% for name, val, color in [('Skills Relevance',85,'blue'), ('Education',90,'green'), ('Experience',70,'amber'), ('Keywords',75,'teal'), ('Formatting',80,'purple')] %}
+            <div class="mb-3">
+              <div class="d-flex justify-content-between mb-1">
+                <span style="font-size:12px;color:#78716c;">{{ name }}</span>
+                <span style="font-size:12px;font-weight:600;color:var(--{{ color }});">{{ val }}%</span>
               </div>
-              {% endfor %}
+              <div class="progress" style="height:5px;">
+                <div class="progress-bar" style="width:{{ val }}%;background:var(--{{ color }});"></div>
+              </div>
+            </div>
+            {% endfor %}
+            <div class="mt-3 pt-3" style="border-top:1px solid #f5f4f2;">
+              <div class="d-flex flex-wrap gap-1">
+                {% for t in ['Python','Machine Learning','SQL','Pandas','Docker'] %}
+                <span class="skill-tag skill-tag-blue">{{ t }}</span>
+                {% endfor %}
+              </div>
             </div>
           </div>
         </div>
       </div>
+
     </div>
   </div>
 </section>
 
-<!-- Features -->
+<!-- Features ────────────────────────────────────────────────────────── -->
 <section class="py-5 bg-white">
   <div class="container">
     <div class="text-center mb-5">
-      <h2 class="fw-700">Everything You Need to Land Your Dream Job</h2>
-      <p class="text-muted">A complete AI-powered career toolkit in one platform.</p>
+      <h2 style="font-size:1.6rem;font-weight:700;">What you get</h2>
+      <p class="text-muted" style="font-size:14px;">Everything in one place, nothing you don't need.</p>
     </div>
-    <div class="row g-4">
-      {% set features = [
-        ('bi-file-earmark-text-fill', 'primary', 'Resume Parser', 'Automatically extract name, skills, education, experience, and more from PDF, DOCX, TXT, and RTF files.'),
-        ('bi-graph-up-arrow', 'success', 'ATS Score Calculator', 'Get a detailed ATS compatibility score across 7 weighted categories with specific improvement recommendations.'),
-        ('bi-layout-text-sidebar-reverse', 'warning', 'Job Description Matching', 'Compare your resume against any job description using NLP and semantic similarity for accurate skill matching.'),
-        ('bi-bar-chart-steps', 'danger', 'Skill Gap Analysis', 'Know exactly which skills you have, which you are missing, and which need improvement for your target role.'),
-        ('bi-map-fill', 'info', 'Career Roadmap', 'Get a week-by-week personalised learning roadmap tailored to your existing skills and target job role.'),
-        ('bi-briefcase-fill', 'purple', 'Job Recommendations', 'Discover jobs matched to your profile, ranked by compatibility score, with matched and missing skills shown.'),
+    <div class="row g-3">
+      {% set feats = [
+        ('bi-file-earmark-text','blue','Resume Parser','Extract name, skills, education, and experience from PDF, DOCX, TXT, or RTF — automatically.'),
+        ('bi-graph-up-arrow','green','ATS Score','Scored across 7 weighted categories with specific, actionable improvement notes.'),
+        ('bi-layout-text-sidebar-reverse','amber','JD Matching','Paste any job description and see exactly how well your resume aligns with it.'),
+        ('bi-bar-chart-steps','red','Skill Gap','See which skills you have, which you are missing, and what level each is at.'),
+        ('bi-signpost-split','purple','Career Roadmap','A week-by-week plan built around your actual gaps, not a generic template.'),
+        ('bi-briefcase','teal','Live Jobs','Real job listings from Remotive and Jobicy, ranked by your match score.'),
       ] %}
-      {% for icon, color, title, desc in features %}
+      {% for icon, color, title, desc in feats %}
       <div class="col-md-6 col-lg-4">
-        <div class="feature-card card border-0 h-100 p-4">
-          <div class="feature-icon bg-{{ color }}-soft text-{{ color }} mb-3">
-            <i class="bi {{ icon }} fs-4"></i>
+        <div class="card card-lift h-100 p-3">
+          <div class="feature-icon bg-{{ color }}-soft text-{{ color }}">
+            <i class="bi {{ icon }} fs-5"></i>
           </div>
-          <h5 class="fw-600">{{ title }}</h5>
-          <p class="text-muted small mb-0">{{ desc }}</p>
+          <h6 class="fw-700 mb-1">{{ title }}</h6>
+          <p class="text-muted mb-0" style="font-size:13px;">{{ desc }}</p>
         </div>
       </div>
       {% endfor %}
@@ -101,32 +107,30 @@
   </div>
 </section>
 
-<!-- How It Works -->
-<section class="py-5 bg-light">
+<!-- How it works ──────────────────────────────────────────────────────── -->
+<section class="py-5" style="background:#faf9f7;">
   <div class="container">
     <div class="text-center mb-5">
-      <h2 class="fw-700">How It Works</h2>
-      <p class="text-muted">Four simple steps to transform your job search.</p>
+      <h2 style="font-size:1.6rem;font-weight:700;">How it works</h2>
+      <p class="text-muted" style="font-size:14px;">Four steps, under a minute.</p>
     </div>
     <div class="row g-4 justify-content-center">
-      {% set steps = [
-        ('1', 'bi-person-plus-fill', 'Register & Login', 'Create a free account to access all features.'),
-        ('2', 'bi-cloud-upload-fill', 'Upload Resume', 'Upload your resume in PDF, DOCX, DOC, TXT, or RTF.'),
-        ('3', 'bi-cpu-fill', 'AI Analysis', 'The AI engine extracts data, scores your resume, and finds skill gaps.'),
-        ('4', 'bi-trophy-fill', 'Get Hired', 'Follow your personalised roadmap and apply to matched jobs.'),
+      {% for num, title, desc in [
+        ('1','Create a free account','No credit card, no nonsense.'),
+        ('2','Upload your resume','PDF, DOCX, TXT, or RTF — up to 10 MB.'),
+        ('3','Review your analysis','ATS score, skill gaps, job matches, roadmap.'),
+        ('4','Apply with confidence','Know your strengths and what to fix first.'),
       ] %}
-      {% for num, icon, title, desc in steps %}
       <div class="col-md-6 col-lg-3 text-center">
-        <div class="step-circle mx-auto mb-3">{{ num }}</div>
-        <i class="bi {{ icon }} fs-3 text-primary mb-2 d-block"></i>
-        <h6 class="fw-600">{{ title }}</h6>
-        <p class="text-muted small">{{ desc }}</p>
+        <div class="step-num">{{ num }}</div>
+        <h6 class="fw-700 mb-1" style="font-size:14px;">{{ title }}</h6>
+        <p class="text-muted mb-0" style="font-size:13px;">{{ desc }}</p>
       </div>
       {% endfor %}
     </div>
-    <div class="text-center mt-4">
-      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg px-5">
-        Start Now — It's Free
+    <div class="text-center mt-5">
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary px-5 py-2">
+        Start now — it's free
       </a>
     </div>
   </div>

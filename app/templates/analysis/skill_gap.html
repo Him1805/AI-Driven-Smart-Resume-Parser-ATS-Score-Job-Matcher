@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Skill Gap Analysis{% endblock %}
+{% block page_title %}Skill Gap Analysis{% endblock %}
 {% block content %}
 
 <div class="page-header mb-4">
@@ -14,7 +15,7 @@
     <div class="card border-0">
       <div class="card-body p-4">
         <h6 class="fw-600 mb-3">Select Your Target Job Role</h6>
-        <form method="POST">
+        <form method="POST" data-loading="Analysing your skill gaps…">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
           <div class="mb-3">
             <label class="form-label small fw-500">Target Role <span class="text-danger">*</span></label>

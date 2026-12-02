@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}ATS Score{% endblock %}
+{% block page_title %}ATS Score Analysis{% endblock %}
 {% block content %}
 
 <div class="page-header mb-4">
@@ -23,7 +24,7 @@
   </div>
   <div class="collapse" id="jdCollapse">
     <div class="card-body">
-      <form method="POST">
+      <form method="POST" data-loading="Recalculating ATS score with job description…">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
         <textarea name="job_description" class="form-control" rows="5"
                   placeholder="Paste the job description here to get keyword-aligned ATS scoring..."></textarea>

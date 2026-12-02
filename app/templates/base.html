@@ -3,170 +3,168 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>{% block title %}AI Resume Parser{% endblock %} | SmartResume AI</title>
+  <title>{% block title %}SmartResume{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet"/>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
   {% block head_extra %}{% endblock %}
 </head>
-<body class="bg-light">
+<body>
+
+<!-- Loading overlay (shown while AI processing uploads) -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner-border text-primary" role="status" aria-hidden="true"></div>
+  <p id="loadingMsg">Analysing your resume with AI…</p>
+</div>
 
 {% if current_user.is_authenticated %}
-<!-- Sidebar Layout -->
+<!-- Mobile sidebar backdrop -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
 <div class="d-flex" id="app-wrapper">
 
-  <!-- Sidebar -->
+  <!-- ── Sidebar ──────────────────────────────────────────────── -->
   <nav class="sidebar d-flex flex-column" id="sidebar">
-    <div class="sidebar-header px-3 py-4">
-      <a href="{{ url_for('main.index') }}" class="d-flex align-items-center text-decoration-none">
-        <div class="brand-icon me-2">
-          <i class="bi bi-cpu-fill text-white fs-5"></i>
-        </div>
-        <div>
-          <span class="brand-name text-white fw-700">SmartResume</span>
-          <span class="brand-tag d-block text-white-50" style="font-size:10px;">AI-Powered</span>
-        </div>
+
+    <div class="brand-wrap">
+      <div class="brand-dot"></div>
+      <div>
+        <div class="brand-name">SmartResume</div>
+        <div class="brand-sub">Resume &amp; Career Tool</div>
+      </div>
+    </div>
+
+    {% set latest = current_user.resumes | selectattr('is_active') | list | sort(attribute='uploaded_at', reverse=True) | first if current_user.resumes else none %}
+    {% set rid = latest.id if latest else 0 %}
+
+    <div class="flex-grow-1 py-2 overflow-auto">
+      <a href="{{ url_for('main.dashboard') }}"
+         class="sidebar-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}">
+        <i class="bi bi-grid-1x2"></i> Dashboard
+      </a>
+      <a href="{{ url_for('resume.upload') }}"
+         class="sidebar-link {% if request.endpoint == 'resume.upload' %}active{% endif %}">
+        <i class="bi bi-cloud-upload"></i> Upload Resume
+      </a>
+
+      <div class="nav-section">Analysis</div>
+
+      <a href="{{ url_for('analysis.ats_score', resume_id=rid) if rid else '#' }}"
+         class="sidebar-link {% if request.endpoint == 'analysis.ats_score' %}active{% endif %}">
+        <i class="bi bi-graph-up-arrow"></i> ATS Score
+      </a>
+      <a href="{{ url_for('analysis.job_match', resume_id=rid) if rid else '#' }}"
+         class="sidebar-link {% if request.endpoint == 'analysis.job_match' %}active{% endif %}">
+        <i class="bi bi-file-earmark-text"></i> Job Matching
+      </a>
+      <a href="{{ url_for('analysis.skill_gap', resume_id=rid) if rid else '#' }}"
+         class="sidebar-link {% if request.endpoint == 'analysis.skill_gap' %}active{% endif %}">
+        <i class="bi bi-bar-chart-steps"></i> Skill Gap
+      </a>
+      <a href="{{ url_for('analysis.improve', resume_id=rid) if rid else '#' }}"
+         class="sidebar-link {% if request.endpoint == 'analysis.improve' %}active{% endif %}">
+        <i class="bi bi-stars"></i> Improvements
+      </a>
+
+      <div class="nav-section">Career</div>
+
+      <a href="{{ url_for('jobs.recommend', resume_id=rid) if rid else '#' }}"
+         class="sidebar-link {% if request.endpoint == 'jobs.recommend' %}active{% endif %}">
+        <i class="bi bi-briefcase"></i> Job Recommendations
+      </a>
+      <a href="{{ url_for('jobs.roadmap', resume_id=rid) if rid else '#' }}"
+         class="sidebar-link {% if request.endpoint == 'jobs.roadmap' %}active{% endif %}">
+        <i class="bi bi-signpost-split"></i> Career Roadmap
+      </a>
+
+      <div class="nav-section">Account</div>
+
+      <a href="{{ url_for('main.history') }}"
+         class="sidebar-link {% if request.endpoint == 'main.history' %}active{% endif %}">
+        <i class="bi bi-clock-history"></i> History
+      </a>
+      <a href="{{ url_for('auth.profile') }}"
+         class="sidebar-link {% if request.endpoint == 'auth.profile' %}active{% endif %}">
+        <i class="bi bi-person-circle"></i> Profile
       </a>
     </div>
 
-    <ul class="nav flex-column px-2 flex-grow-1">
-      <li class="nav-item">
-        <a class="nav-link sidebar-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}"
-           href="{{ url_for('main.dashboard') }}">
-          <i class="bi bi-grid-1x2-fill me-2"></i> Dashboard
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link sidebar-link {% if request.endpoint == 'resume.upload' %}active{% endif %}"
-           href="{{ url_for('resume.upload') }}">
-          <i class="bi bi-cloud-upload-fill me-2"></i> Upload Resume
-        </a>
-      </li>
-
-      <li class="nav-section-label px-3 mt-3 mb-1">ANALYSIS</li>
-
-      {% set latest = current_user.resumes | selectattr('is_active') | list | sort(attribute='uploaded_at', reverse=True) | first if current_user.resumes else none %}
-      {% set rid = latest.id if latest else 0 %}
-
-      <li class="nav-item">
-        <a class="nav-link sidebar-link {% if request.endpoint == 'analysis.ats_score' %}active{% endif %}"
-           href="{{ url_for('analysis.ats_score', resume_id=rid) if rid else '#' }}">
-          <i class="bi bi-graph-up-arrow me-2"></i> ATS Score
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link sidebar-link {% if request.endpoint == 'analysis.job_match' %}active{% endif %}"
-           href="{{ url_for('analysis.job_match', resume_id=rid) if rid else '#' }}">
-          <i class="bi bi-file-earmark-text me-2"></i> Job Matching
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link sidebar-link {% if request.endpoint == 'analysis.skill_gap' %}active{% endif %}"
-           href="{{ url_for('analysis.skill_gap', resume_id=rid) if rid else '#' }}">
-          <i class="bi bi-bar-chart-steps me-2"></i> Skill Gap
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link sidebar-link {% if request.endpoint == 'analysis.improve' %}active{% endif %}"
-           href="{{ url_for('analysis.improve', resume_id=rid) if rid else '#' }}">
-          <i class="bi bi-stars me-2"></i> Improvements
-        </a>
-      </li>
-
-      <li class="nav-section-label px-3 mt-3 mb-1">CAREER</li>
-
-      <li class="nav-item">
-        <a class="nav-link sidebar-link {% if request.endpoint == 'jobs.recommend' %}active{% endif %}"
-           href="{{ url_for('jobs.recommend', resume_id=rid) if rid else '#' }}">
-          <i class="bi bi-briefcase-fill me-2"></i> Job Recommendations
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link sidebar-link {% if request.endpoint == 'jobs.roadmap' %}active{% endif %}"
-           href="{{ url_for('jobs.roadmap', resume_id=rid) if rid else '#' }}">
-          <i class="bi bi-map-fill me-2"></i> Career Roadmap
-        </a>
-      </li>
-
-      <li class="nav-section-label px-3 mt-3 mb-1">ACCOUNT</li>
-
-      <li class="nav-item">
-        <a class="nav-link sidebar-link {% if request.endpoint == 'main.history' %}active{% endif %}"
-           href="{{ url_for('main.history') }}">
-          <i class="bi bi-clock-history me-2"></i> History
-        </a>
-      </li>
-      <li class="nav-item">
-        <a class="nav-link sidebar-link {% if request.endpoint == 'auth.profile' %}active{% endif %}"
-           href="{{ url_for('auth.profile') }}">
-          <i class="bi bi-person-circle me-2"></i> Profile
-        </a>
-      </li>
-    </ul>
-
-    <div class="sidebar-footer px-3 py-3">
-      <div class="d-flex align-items-center">
-        <div class="user-avatar me-2">
-          {{ current_user.full_name[0].upper() }}
-        </div>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-avatar">{{ current_user.full_name[0].upper() }}</div>
         <div class="flex-grow-1 overflow-hidden">
-          <p class="mb-0 text-white fw-500 text-truncate" style="font-size:13px;">{{ current_user.full_name }}</p>
-          <p class="mb-0 text-white-50 text-truncate" style="font-size:11px;">{{ current_user.email }}</p>
+          <div class="user-name text-truncate">{{ current_user.full_name }}</div>
+          <div class="user-email text-truncate">{{ current_user.email }}</div>
         </div>
-        <a href="{{ url_for('auth.logout') }}" class="text-white-50 ms-2" title="Logout">
+        <a href="{{ url_for('auth.logout') }}" title="Logout" style="color:#78716c;">
           <i class="bi bi-box-arrow-right"></i>
         </a>
       </div>
     </div>
-  </nav>
 
-  <!-- Main Content -->
-  <div class="main-content flex-grow-1">
-    <header class="topbar d-flex align-items-center px-4 py-2">
-      <button class="btn btn-sm btn-outline-secondary me-3 d-lg-none" id="sidebarToggle">
-        <i class="bi bi-list"></i>
+  </nav>
+  <!-- /Sidebar -->
+
+  <!-- ── Main area ─────────────────────────────────────────────── -->
+  <div class="main-content flex-grow-1 d-flex flex-column">
+
+    <header class="topbar">
+      <button class="btn btn-sm d-lg-none me-2" id="sidebarToggle" style="border:1px solid #e7e5e4;padding:4px 8px;">
+        <i class="bi bi-list fs-5"></i>
       </button>
+      <span class="topbar-title d-none d-sm-inline">
+        {% block page_title %}{% endblock %}
+      </span>
       <div class="ms-auto d-flex align-items-center gap-3">
-        <span class="text-muted small">{{ current_user.full_name }}</span>
+        <span class="text-muted small d-none d-md-inline">{{ current_user.full_name }}</span>
         <a href="{{ url_for('auth.profile') }}" class="text-decoration-none">
-          <div class="user-avatar-sm">{{ current_user.full_name[0].upper() }}</div>
+          <div class="user-avatar" style="width:30px;height:30px;font-size:12px;">
+            {{ current_user.full_name[0].upper() }}
+          </div>
         </a>
       </div>
     </header>
 
-    <div class="content-area px-4 py-3">
+    <div class="content-area flex-grow-1">
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
           {% for category, message in messages %}
-            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-              <i class="bi bi-{% if category == 'success' %}check-circle{% elif category == 'danger' %}x-circle{% elif category == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %}-fill me-2"></i>
-              {{ message }}
-              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            {% set bs_cat = 'danger' if category == 'error' else category %}
+            <div class="alert alert-{{ bs_cat }} alert-dismissible fade show mb-4" role="alert">
+              <div class="d-flex align-items-start gap-2">
+                <i class="bi bi-{% if bs_cat == 'success' %}check-circle-fill{% elif bs_cat == 'danger' %}x-circle-fill{% elif bs_cat == 'warning' %}exclamation-triangle-fill{% else %}info-circle-fill{% endif %} flex-shrink-0 mt-1"></i>
+                <span>{{ message }}</span>
+              </div>
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
           {% endfor %}
         {% endif %}
       {% endwith %}
-
       {% block content %}{% endblock %}
     </div>
+
   </div>
+  <!-- /Main area -->
 
 </div>
 
 {% else %}
-<!-- Public Layout -->
+<!-- Public layout -->
 {% include 'partials/public_nav.html' %}
-<div class="container-fluid">
+<div>
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
       <div class="container mt-3">
         {% for category, message in messages %}
-          <div class="alert alert-{{ category }} alert-dismissible fade show">
-            {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          {% set bs_cat = 'danger' if category == 'error' else category %}
+          <div class="alert alert-{{ bs_cat }} alert-dismissible fade show">
+            <div class="d-flex align-items-start gap-2">
+              <i class="bi bi-{% if bs_cat == 'success' %}check-circle-fill{% elif bs_cat == 'danger' %}x-circle-fill{% elif bs_cat == 'warning' %}exclamation-triangle-fill{% else %}info-circle-fill{% endif %} flex-shrink-0 mt-1"></i>
+              <span>{{ message }}</span>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
           </div>
         {% endfor %}
       </div>

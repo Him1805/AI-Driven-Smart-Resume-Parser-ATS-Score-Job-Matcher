@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Live Job Recommendations{% endblock %}
+{% block page_title %}Job Recommendations{% endblock %}
 {% block content %}
 
 <div class="page-header mb-4">
@@ -91,7 +92,11 @@
   <div class="row g-3">
     {% for job in jobs %}
     <div class="col-lg-6">
-      <div class="card border-0 h-100 shadow-sm job-card" style="border-left: 4px solid var(--bs-{{ color }}) !important; transition: transform 0.2s, box-shadow 0.2s;">
+      <div class="card border-0 h-100 shadow-sm job-card
+        {% if label == 'Highly Suitable (≥80%)' %}match-high
+        {% elif 'Moderately' in label %}match-mid
+        {% else %}match-low{% endif %}"
+           style="transition: transform 0.2s, box-shadow 0.2s;">
         <div class="card-body p-4">
 
           <!-- Header -->
@@ -257,15 +262,12 @@
 </div>
 
 <style>
-.job-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 25px rgba(0,0,0,0.12) !important;
-}
-.bg-success-soft { background-color: #d4edda; }
-.bg-danger-soft  { background-color: #f8d7da; }
-.bg-primary-soft { background-color: #cce5ff; }
-.bg-info-soft    { background-color: #d1ecf1; }
-.bg-secondary-soft { background-color: #e2e3e5; }
+/* recommend.html — overrides scoped to this page */
+.bg-success-soft { background-color: var(--green-soft)  !important; }
+.bg-danger-soft  { background-color: var(--red-soft)    !important; }
+.bg-primary-soft { background-color: var(--blue-soft)   !important; }
+.bg-info-soft    { background-color: #eff6ff            !important; }
+.bg-secondary-soft { background-color: #f5f4f2          !important; }
 </style>
 
 {% endblock %}

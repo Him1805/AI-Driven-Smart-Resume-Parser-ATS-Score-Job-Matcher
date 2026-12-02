@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Career Roadmap{% endblock %}
+{% block page_title %}Career Roadmap{% endblock %}
 {% block content %}
 
 <div class="page-header mb-4">
@@ -13,7 +14,7 @@
     <div class="card border-0">
       <div class="card-body p-4">
         <h6 class="fw-600 mb-3">Choose Your Target Role</h6>
-        <form method="POST">
+        <form method="POST" data-loading="Building your personalised career roadmap…">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
           <div class="mb-3">
             <label class="form-label small fw-500">Target Role <span class="text-danger">*</span></label>

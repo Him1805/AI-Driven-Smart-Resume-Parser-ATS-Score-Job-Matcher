@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Upload Resume{% endblock %}
+{% block page_title %}Upload Resume{% endblock %}
 {% block content %}
 
 <div class="page-header mb-4">
@@ -15,7 +16,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
 
           <!-- Drop Zone -->
-          <div class="upload-dropzone text-center p-5 mb-4 rounded-3" id="dropZone">
+          <div class="upload-dropzone text-center p-5 mb-4" id="dropZone">
             <i class="bi bi-file-earmark-arrow-up text-primary display-4 mb-3"></i>
             <h5 class="fw-600">Drag &amp; Drop your resume here</h5>
             <p class="text-muted mb-3">or click to browse files</p>
@@ -27,22 +28,28 @@
           </div>
 
           <!-- File Preview -->
-          <div id="filePreview" class="d-none mb-4 p-3 bg-light rounded-3">
+          <div id="filePreview" class="d-none mb-4 p-3 rounded-3" style="background:var(--green-soft);border:1px solid var(--green-mid);">
             <div class="d-flex align-items-center gap-3">
               <i class="bi bi-file-earmark-check-fill text-success fs-3"></i>
               <div class="flex-grow-1">
                 <p class="mb-0 fw-600" id="fileName"></p>
                 <p class="mb-0 text-muted small" id="fileSize"></p>
               </div>
-              <button type="button" class="btn btn-sm btn-outline-danger" id="removeFile">
-                <i class="bi bi-x"></i>
+              <button type="button" class="btn btn-sm btn-outline-danger" id="removeFile" title="Remove file">
+                <i class="bi bi-x-lg"></i>
               </button>
             </div>
           </div>
 
+          <!-- Error display -->
+          <div id="fileError" class="d-none alert alert-danger d-flex gap-2 align-items-start mb-3">
+            <i class="bi bi-x-circle-fill flex-shrink-0 mt-1"></i>
+            <span id="fileErrorMsg"></span>
+          </div>
+
           <!-- Privacy Notice -->
           <div class="alert alert-info d-flex gap-2 align-items-start">
-            <i class="bi bi-shield-lock-fill text-info flex-shrink-0 mt-1"></i>
+            <i class="bi bi-shield-lock-fill flex-shrink-0 mt-1"></i>
             <div class="small">
               Your resume is processed securely. Files are stored privately and associated only
               with your account. You can delete uploaded resumes at any time from your dashboard.
@@ -75,13 +82,43 @@
 {% endblock %}
 {% block scripts %}
 <script>
-const dropZone = document.getElementById('dropZone');
+const dropZone  = document.getElementById('dropZone');
 const fileInput = document.getElementById('resumeFile');
 const filePreview = document.getElementById('filePreview');
+const fileError = document.getElementById('fileError');
+const fileErrorMsg = document.getElementById('fileErrorMsg');
 const uploadBtn = document.getElementById('uploadBtn');
-const form = document.getElementById('uploadForm');
+
+const ALLOWED_TYPES = ['.pdf', '.docx', '.doc', '.txt', '.rtf'];
+const MAX_SIZE_MB   = 10;
+
+function showError(msg) {
+  fileErrorMsg.textContent = msg;
+  fileError.classList.remove('d-none');
+  filePreview.classList.add('d-none');
+  dropZone.classList.remove('has-file');
+  uploadBtn.disabled = true;
+}
+
+function clearError() {
+  fileError.classList.add('d-none');
+}
 
 function showFile(file) {
+  clearError();
+  const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+
+  if (!ALLOWED_TYPES.includes(ext)) {
+    showError(`Unsupported format "${ext}". Please upload PDF, DOCX, DOC, TXT, or RTF.`);
+    fileInput.value = '';
+    return;
+  }
+  if (file.size > MAX_SIZE_MB * 1024 * 1024) {
+    showError(`File is too large (${(file.size / 1048576).toFixed(1)} MB). Maximum is ${MAX_SIZE_MB} MB.`);
+    fileInput.value = '';
+    return;
+  }
+
   document.getElementById('fileName').textContent = file.name;
   document.getElementById('fileSize').textContent = (file.size / 1024).toFixed(1) + ' KB';
   filePreview.classList.remove('d-none');
@@ -98,11 +135,16 @@ document.getElementById('removeFile').addEventListener('click', () => {
   filePreview.classList.add('d-none');
   dropZone.classList.remove('has-file');
   uploadBtn.disabled = true;
+  clearError();
 });
 
 // Drag and drop
-dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
-dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+['dragenter','dragover'].forEach(evt =>
+  dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.add('dragover'); })
+);
+['dragleave','dragend'].forEach(evt =>
+  dropZone.addEventListener(evt, () => dropZone.classList.remove('dragover'))
+);
 dropZone.addEventListener('drop', e => {
   e.preventDefault();
   dropZone.classList.remove('dragover');
@@ -115,9 +157,11 @@ dropZone.addEventListener('drop', e => {
   }
 });
 
-form.addEventListener('submit', () => {
-  uploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Analysing...';
-  uploadBtn.disabled = true;
+// Click anywhere on drop zone to open file browser (not just the button)
+dropZone.addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON' && e.target.tagName !== 'I') {
+    fileInput.click();
+  }
 });
 </script>
 {% endblock %}
